@@ -64,7 +64,11 @@ export async function getNewsletterIssues(): Promise<NewsletterIssue[]> {
     for (let page = 0; page < 20; page++) {
       const res = await fetch(
         `${KIT}/broadcasts?status=completed&per_page=500${after && `&after=${encodeURIComponent(after)}`}`,
-        { headers: { "X-Kit-Api-Key": key, Accept: "application/json" }, cache: "no-store" },
+        // No `cache` option on purpose. "no-store" tells Next this page must be
+        // rendered on each visit, which a static export cannot do, so the
+        // build refused the fetch. Left unset, it runs once per build, which
+        // is what is wanted: the daily rebuild is what keeps it fresh.
+        { headers: { "X-Kit-Api-Key": key, Accept: "application/json" } },
       );
       if (!res.ok) throw new Error(`Kit answered ${res.status} ${res.statusText}`);
       const data = (await res.json()) as {
