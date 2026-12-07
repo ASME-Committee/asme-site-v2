@@ -8,6 +8,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import Link from "next/link";
 import { Insights } from "@/components/sections/Insights";
 import { formatDate } from "@/lib/date";
+import { getNewsletterIssues } from "@/lib/newsletter";
 import { announcementAnchor, announcementLink, announcementsByDate } from "@/lib/content";
 import { JoinCTA } from "@/components/sections/JoinCTA";
 import { VideoEmbed } from "@/components/ui/VideoEmbed";
@@ -20,8 +21,10 @@ export const metadata: Metadata = {
     "The ASME content library: the Clinician+ series of stories, webinars and newsletter, plus playbooks, essays and an archive of ASME news and updates.",
 };
 
-export default function ResourcesPage() {
+export default async function ResourcesPage() {
   const featured = videos[0];
+  // Past issues, read from Kit at build time. Empty until an issue is public.
+  const issues = await getNewsletterIssues();
 
   return (
     <PageShell>
@@ -100,8 +103,10 @@ export default function ResourcesPage() {
         </Container>
       </section>
 
-      {/* Newsletter. It goes to members, so the action is joining, not an
-          archive link that does not exist yet. */}
+      {/* Newsletter. It goes to members, so the action is joining. Past issues
+          that are public in Kit are listed here (lib/newsletter.ts); each opens
+          Kit's web page for that issue. With none public yet, the list is
+          simply absent and the join link carries the section. */}
       <section id="newsletter">
         <Container>
           <Reveal className="max-w-2xl">
@@ -110,9 +115,48 @@ export default function ResourcesPage() {
               Straight to <strong>your inbox.</strong>
             </h2>
             <p className="mt-4 text-base leading-relaxed text-fg-muted pretty">
-              Coming October 2026. Sent to every ASME member.
+              {issues.length > 0
+                ? "Sent to every ASME member. Catch up on past issues below."
+                : "Sent to every ASME member."}
             </p>
           </Reveal>
+
+          {issues.length > 0 && (
+            <ul className="mt-10 divide-y divide-border border-y border-border">
+              {issues.map((issue, i) => (
+                <Reveal key={issue.id} delay={i * 0.04}>
+                  <li>
+                    <a
+                      href={issue.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group flex flex-col gap-2 py-5 sm:flex-row sm:items-baseline sm:gap-8"
+                    >
+                      <time
+                        dateTime={issue.date}
+                        className="shrink-0 text-xs uppercase tracking-[0.14em] text-fg-subtle sm:w-36"
+                      >
+                        {formatDate(issue.date)}
+                      </time>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-display text-lg tracking-tight text-fg transition-colors group-hover:text-[rgb(var(--accent))]">
+                          {issue.subject}
+                          <span className="sr-only"> (opens in a new tab)</span>
+                        </h3>
+                        {issue.preview && (
+                          <p className="mt-1 text-sm leading-relaxed text-fg-muted pretty">
+                            {issue.preview}
+                          </p>
+                        )}
+                      </div>
+                      <ArrowUpRight className="hidden h-5 w-5 shrink-0 self-center text-fg-subtle transition-colors group-hover:text-[rgb(var(--accent))] sm:block" />
+                    </a>
+                  </li>
+                </Reveal>
+              ))}
+            </ul>
+          )}
+
           <Reveal className="mt-8">
             <Link
               href={site.joinPath}

@@ -12,6 +12,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Rebuild every morning even when nothing was merged, so content read at
+  # build time stays current: the newsletter archive picks up issues newly
+  # published in Kit. 20:00 UTC is 7am in Melbourne in summer, 6am in winter.
+  schedule:
+    - cron: "0 20 * * *"
 
 permissions:
   contents: read
@@ -54,6 +59,12 @@ jobs:
           # don't save (see lib/forms.ts).
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          # Kit API key for the newsletter archive on /resources (lib/newsletter.ts).
+          # A secret, not a variable, and not NEXT_PUBLIC_: it is only read on
+          # this build machine and never reaches the browser. Set it under repo
+          # Settings -> Secrets and variables -> Actions -> Secrets as
+          # KIT_API_KEY. Empty until then, so the archive stays hidden.
+          KIT_API_KEY: ${{ secrets.KIT_API_KEY }}
         run: npm run build
 
       - name: Stop Pages mangling the output
